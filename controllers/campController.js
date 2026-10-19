@@ -1,0 +1,89 @@
+import Camp from "../models/Camp.js";
+import { dateToObjectFunction } from "../utils/dateUtils.js";
+export const createCamp = async (req, res) => {
+	try {
+		const { campName, venue, date, organizedBy, status } = req.body;
+		if (!campName || !venue || !date || !organizedBy) {
+			return res.status(400).json({ message: "Please provide all details" });
+		}
+		const existingCamp = await Camp.findOne({
+			campName: campName,
+			venue: venue,
+			date: dateToObjectFunction(date),
+			organizedBy: organizedBy,
+		});
+		if (existingCamp) {
+			return res.status(400).json({ message: "Camp already exists" });
+		}
+		const newCamp = new Camp({
+			campName: campName,
+			venue: venue,
+			date: dateToObjectFunction(date),
+			organizedBy: organizedBy,
+			status: status,
+		});
+		await newCamp.save();
+		return res
+			.status(201)
+			.json({ message: "Camp is registered successfully." });
+	} catch (err) {
+		return res.status(400).json({ message: err.message });
+	}
+};
+export const getAllCamp = async (req, res) => {
+	try {
+		const camps = await Camp.find().sort({ createdAt: -1 });
+		if (!camps || camps.length === 0) {
+			return res.status(400).json({ message: "No camp is found" });
+		}
+		return res.status(200).json({ success: true, camps });
+	} catch (err) {
+		return res.status(400).json({ message: err.message });
+	}
+};
+export const getCampById = async (req, res) => {
+	try {
+		const id = req.params.id;
+		const camp = await Camp.findById(id);
+		if (!camp) {
+			return res.status(404).json({ message: "Camp not found" });
+		}
+		return res.status(200).json({
+			success: true,
+			id: camp._id,
+			campName: camp.campName,
+			venue: camp.venue,
+			date: camp.date,
+			organizedBy: camp.organizedBy,
+			status: camp.status,
+		});
+	} catch (err) {
+		return res.status(400).json({ message: err.message });
+	}
+};
+export const updateCampById = async (req, res) => {
+	try {
+		const id = req.params.id;
+		const { campName, venue, date, organizedBy, status } = req.body;
+		const existingCamp = await Camp.findById(id);
+		if (!existingCamp) {
+			return res.status(404).json({ message: "Camp not found" });
+		}
+		const update = {
+			campName: campName,
+			venue: venue,
+			date: dateToObjectFunction(date),
+			organizedBy: organizedBy,
+			status: status,
+		};
+		const updatedCamp = await Camp.findOneAndUpdate({ _id: id }, update, {
+			new: true,
+		});
+		if (!updatedCamp) {
+			return res.status(400).json({ message: "Couldn't Update the camp" });
+		}
+		return res.status(200).json({ message: "Camp Updated Successfully" });
+	} catch (err) {
+		return res.status(400).json({ message: err.message });
+	}
+};
