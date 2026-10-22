@@ -56,18 +56,9 @@ export const createReservation = async (req, res) => {
 				.status(400)
 				.json({ message: "Not enough units available in the blood bank." });
 		}
+		bloodBank.inventory[bloodGroupRequired] -= unitsNeeded;
+		await bloodBank.save();
 		await reservation.save();
-		if (
-			reservation.status === "Cross-matching" ||
-			reservation.status === "Reserved"
-		) {
-			bloodBank.inventory[bloodGroupRequired] -= unitsNeeded;
-			await bloodBank.save();
-		}
-		if (reservation.status === "Rejected") {
-			bloodBank.inventory[bloodGroupRequired] += unitsNeeded;
-			await bloodBank.save();
-		}
 		return res
 			.status(201)
 			.json({ message: "Blood reservation created successfully", reservation });
