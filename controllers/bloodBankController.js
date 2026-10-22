@@ -9,7 +9,7 @@ export const createBloodBank = async (req, res) => {
 			city,
 			state,
 			contactNumber,
-			coordinates,
+			mapLocation,
 			inventory,
 		} = req.body;
 		const existingBloodBank = await BloodBank.findOne({
@@ -26,7 +26,7 @@ export const createBloodBank = async (req, res) => {
 			city,
 			state,
 			contactNumber,
-			coordinates,
+			mapLocation,
 			inventory,
 		});
 		await newBloodBank.save();

@@ -18,10 +18,7 @@ const bloodBankSchema = mongoose.Schema(
 				},
 			},
 		},
-		coordinates: {
-			latitude: { type: Number, required: true },
-			longitude: { type: Number, required: true },
-		},
+		mapLocation: { type: String, required: true },
 		inventory: {
 			"A+": { type: Number, default: 0, required: true },
 			"A-": { type: Number, default: 0, required: true },
