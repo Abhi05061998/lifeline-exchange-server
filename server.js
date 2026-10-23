@@ -14,8 +14,7 @@ import bloodReservationRoutes from "./routes/bloodReservationRoutes.js";
 import bloodBankRoutes from "./routes/bloodBankRoutes.js";
 dotenv.config();
 
-connectDB();
-startExpirationCron();
+connectDB().then(() => startExpirationCron());
 
 const app = express();
 
