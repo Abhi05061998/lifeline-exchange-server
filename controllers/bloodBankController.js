@@ -59,3 +59,17 @@ export const getAllBloodBanks = async (req, res) => {
 		return res.status(500).json({ message: err.message });
 	}
 };
+export const getBloodBankById = async (req, res) => {
+	try {
+		const id = req.params.id;
+		const bloodBank = await BloodBank.findById(id);
+		if (!bloodBank) {
+			return res.status(404).json({ Message: "Blood Bank not found" });
+		}
+		return res
+			.status(200)
+			.json({ success: true, count: bloodBank.length, data: bloodBank });
+	} catch (err) {
+		return res.status(500).json({ message: err.message });
+	}
+};

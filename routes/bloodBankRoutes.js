@@ -1,8 +1,12 @@
 import express from "express";
-import { getAllBloodBanks } from "../controllers/bloodBankController.js";
+import {
+	getAllBloodBanks,
+	getBloodBankById,
+} from "../controllers/bloodBankController.js";
 
 const router = express.Router();
 
 router.get("/", getAllBloodBanks);
+router.get("/:id", getBloodBankById);
 
 export default router;
