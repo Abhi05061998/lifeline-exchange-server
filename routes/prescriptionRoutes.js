@@ -1,9 +1,9 @@
-const express = require("express");
+import express from "express";
+import { upload } from "../middlewares/upload.js"; // Import the multer middleware we just created
 const router = express.Router();
-const upload = require("../middleware/upload"); // Import the multer middleware we just created
 
 // POST endpoint for uploading prescription
-router.post("/upload", upload.single("prescription"), async (req, res) => {
+router.post("/", upload.single("prescription"), async (req, res) => {
 	try {
 		if (!req.file) {
 			return res
@@ -25,4 +25,4 @@ router.post("/upload", upload.single("prescription"), async (req, res) => {
 	}
 });
 
-module.exports = router;
+export default router;

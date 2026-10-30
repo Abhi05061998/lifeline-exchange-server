@@ -1,8 +1,9 @@
+import dotenv from "dotenv";
 import { v2 as cloudinary } from "cloudinary";
 import { CloudinaryStorage } from "multer-storage-cloudinary";
 import multer from "multer";
-
-// Configure Cloudinary credentials (pulling from your .env file)
+dotenv.config();
+// Configure Cloudinary credentials
 cloudinary.config({
 	cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
 	api_key: process.env.CLOUDINARY_API_KEY,
@@ -13,9 +14,11 @@ cloudinary.config({
 const storage = new CloudinaryStorage({
 	cloudinary: cloudinary,
 	params: {
-		folder: "lifeline_exchange_prescriptions", // Folder name in your Cloudinary account
-		allowed_formats: ["jpg", "png", "jpeg", "pdf"],
-		resource_type: "auto", // Automatically handle images or PDFs
+		folder: "lifeline_exchange_prescriptions",
+		resource_type: "auto", // Handles images and PDFs seamlessly
+		format: "jpg",
+		public_id: (req, file) =>
+			`prescription_${Date.now()}_${file.originalname.split(".")[0]}`,
 	},
 });
 
