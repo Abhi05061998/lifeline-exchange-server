@@ -47,15 +47,19 @@ export const trackStatus = async (req, res) => {
 				},
 			});
 		} else {
-			const { contactNumber } = req.body;
-			if (!contactNumber) {
+			const { identifier } = req.body;
+			if (!identifier) {
 				return res
 					.status(400)
-					.json({ message: "Please provide contact number" });
+					.json({ message: "Please provide id or email or phone" });
 			}
+
 			const reservationDetails = await BloodReservation.find({
-				contactNumber: contactNumber,
-			}).populate("bloodBankId", "name address city contactNumber coordinates");
+				$or: [{ contactEmail: identifier }, { contactNumber: identifier }],
+			}).populate(
+				"bloodBankId",
+				"name address city state contactNumber mapLocation",
+			);
 			if (!reservationDetails || reservationDetails.length === 0) {
 				return res
 					.status(400)
@@ -67,6 +71,8 @@ export const trackStatus = async (req, res) => {
 			});
 		}
 	} catch (err) {
-		return res.status(500).json({ message: "Failed to track" });
+		return res
+			.status(500)
+			.json({ message: "Failed to track", error: err.message });
 	}
 };

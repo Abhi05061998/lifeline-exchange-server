@@ -48,7 +48,7 @@ const bloodReservationSchema = mongoose.Schema(
 			required: true,
 			enum: [
 				"Pending",
-				"Cross-matching",
+				"Cross matching",
 				"Reserved",
 				"Rejected",
 				"Fulfilled",
