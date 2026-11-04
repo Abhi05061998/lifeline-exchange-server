@@ -24,7 +24,9 @@ export const trackStatus = async (req, res) => {
 			const userId = user._id;
 			const donorRegistrationDetails = await DonorCampRegistration.findOne({
 				donor: userId,
-			}).populate("camp", "campName venue date");
+			})
+				.populate("camp", "campName venue date organizedBy status")
+				.populate("donor", "email phone bloodGroup age gender ");
 			if (!donorRegistrationDetails) {
 				return res.status(400).json({
 					message: "Camp registration details of this donor are not found",
@@ -33,17 +35,18 @@ export const trackStatus = async (req, res) => {
 			return res.status(200).json({
 				message: "Tracking details are found",
 				user: {
-					ID: userId,
-					Name: user.fullName,
-					Camp_details: donorRegistrationDetails.camp,
-					Status: donorRegistrationDetails.status,
-					DonationDate:
+					id: userId,
+					name: user.fullName,
+					camp_details: donorRegistrationDetails.camp,
+					status: donorRegistrationDetails.status,
+					donationDate:
 						donorRegistrationDetails.donationDate ?
 							objectToDateFunction(donorRegistrationDetails.donationDate)
 						:	"Not donated yet",
-					Registered_on: objectToDateFunction(
+					registered_on: objectToDateFunction(
 						donorRegistrationDetails.createdAt,
 					),
+					donor_details: donorRegistrationDetails.donor,
 				},
 			});
 		} else {
