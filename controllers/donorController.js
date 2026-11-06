@@ -15,13 +15,12 @@ export const registerDonor = async (req, res) => {
 			password,
 			bloodGroup,
 			age,
-			city,
 			gender,
 			address,
+			city,
 			state,
 			country,
 			pinCode,
-			camp,
 			lastDonationDate,
 		} = req.body;
 		if (
@@ -36,8 +35,7 @@ export const registerDonor = async (req, res) => {
 			!address ||
 			!state ||
 			!country ||
-			!pinCode ||
-			!camp
+			!pinCode
 		) {
 			return res
 				.status(400)
@@ -62,7 +60,6 @@ export const registerDonor = async (req, res) => {
 			state,
 			country,
 			pinCode,
-			camp,
 			lastDonationDate: lastDonationDate,
 		});
 		await newDonor.save();
