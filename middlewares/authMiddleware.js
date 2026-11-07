@@ -23,6 +23,24 @@ export const protect = async (req, res, next) => {
 		next(err);
 	}
 };
+// export const protect = async (req, res, next) => {
+// 	try {
+// 		// Read the token directly from cookies instead of headers
+// 		const token = req.cookies.donorAccessToken || req.cookies.donorRefreshToken;
+
+// 		if (!token) {
+// 			return res
+// 				.status(401)
+// 				.json({ message: "Not authorized, no cookie provided" });
+// 		}
+
+// 		const decoded = verifyToken(token);
+// 		req.user = decoded.id;
+// 		next();
+// 	} catch (err) {
+// 		return res.status(401).json({ message: "Not authorized, token failed" });
+// 	}
+// };
 export const isOfficial = async (req, res, next) => {
 	try {
 		const user = await Officials.findById(req.user);
