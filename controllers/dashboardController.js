@@ -6,7 +6,7 @@ import Donor from "../models/Donor.js"; // or your User model filtered by donor 
 export const getDonorDashboard = async (req, res, next) => {
 	try {
 		// req.user.id comes directly from your 'protect' middleware
-		const donorId = req.user.id;
+		const donorId = req.user;
 
 		// Fetch donor profile (excluding password)
 		const donorProfile = await Donor.findById(donorId).select("-password");
@@ -27,16 +27,23 @@ export const getDonorDashboard = async (req, res, next) => {
 // 2. Update Donor Profile (Self-Update Only)
 export const updateDonorProfile = async (req, res, next) => {
 	try {
-		const donorId = req.user.id; // Always update the logged-in user
+		// Use req.user.id from the secure auth middleware
+		const donorId = req.user;
 
 		const updatedProfile = await Donor.findByIdAndUpdate(donorId, req.body, {
-			new: true,
 			runValidators: true,
 		}).select("-password");
 
+		if (!updatedProfile) {
+			return res.status(404).json({
+				success: false,
+				message: "Donor profile not found",
+			});
+		}
+
 		res.status(200).json({
 			success: true,
-			data: updatedProfile,
+			donorProfile: updatedProfile, // <--- Match what the frontend expects!
 		});
 	} catch (error) {
 		next(error);

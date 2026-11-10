@@ -1,4 +1,5 @@
 import Donor from "../models/Donor.js";
+import Reservation from "../models/BloodReservation.js";
 import { hashPassword, comparePassword } from "../utils/passwordUtils.js";
 import { generateRefreshToken } from "../utils/jwtUtils.js";
 
@@ -73,10 +74,10 @@ export const registerDonor = async (req, res) => {
 		});
 
 		await newDonor.save();
-
 		// Generate 30-day session cookie
 		const refreshToken = generateRefreshToken(newDonor._id);
 		sendTokenCookie(res, refreshToken);
+		const myReservations = await Reservation.find({ donor: newDonor._id });
 
 		return res.status(201).json({
 			message: "Donor registered successfully.",
@@ -84,6 +85,16 @@ export const registerDonor = async (req, res) => {
 				id: newDonor._id,
 				fullName: newDonor.fullName,
 				email: newDonor.email,
+				bloodGroup: newDonor.bloodGroup,
+				age: newDonor.age,
+				city: newDonor.city,
+				gender: newDonor.gender,
+				address: newDonor.address,
+				state: newDonor.state,
+				country: newDonor.country,
+				pinCode: newDonor.pinCode,
+				lastDonationDate: newDonor.lastDonationDate || null,
+				myReservations,
 			},
 		});
 	} catch (err) {
@@ -178,7 +189,7 @@ export const loginDonor = async (req, res) => {
 		const user = await Donor.findOne({
 			$or: [{ email: identifier }, { phone: identifier }],
 		});
-
+		const myReservations = await Reservation.find({ donor: user._id });
 		if (!user || !(await comparePassword(password, user.password))) {
 			return res.status(400).json({ message: "Invalid credentials" });
 		}
@@ -193,7 +204,16 @@ export const loginDonor = async (req, res) => {
 				id: user._id,
 				fullName: user.fullName,
 				email: user.email,
-				phone: user.phone,
+				bloodGroup: user.bloodGroup,
+				age: user.age,
+				city: user.city,
+				gender: user.gender,
+				address: user.address,
+				state: user.state,
+				country: user.country,
+				pinCode: user.pinCode,
+				lastDonationDate: user.lastDonationDate || null,
+				myReservations,
 			},
 		});
 	} catch (err) {

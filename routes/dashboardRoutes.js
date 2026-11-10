@@ -17,5 +17,5 @@ router.put("/official/update/:id", protect, isOfficial, updateOfficialProfile);
 
 // also have to include donor dashboard
 router.get("/donor", protect, getDonorDashboard);
-router.put("/donor/update/:id", protect, updateDonorProfile);
+router.put("/donor/update", protect, updateDonorProfile);
 export default router;
