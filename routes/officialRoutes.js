@@ -22,13 +22,14 @@ router.get("/:id", protect, getOfficialById);
 router.post("/register", protect, isOfficialAdmin, registerOfficial);
 router.post("/login", loginOfficial);
 router.post("/logout", logoutOfficial);
-router.post("/create-blood-bank", protect, isOfficialAdmin, createBloodBank);
+router.post("/createBloodBank", protect, isOfficialAdmin, createBloodBank);
 router.put("/update/:id", protect, isOfficialAdmin, updateOfficialById);
 router.put(
-	"/update/blood-reservation/:id",
+	"/update/bloodReservation/:id",
 	protect,
 	isOfficial,
 	updateBloodReservationStatus,
 );
 router.post("/refresh", refreshAccessTokenForOfficial);
+
 export default router;

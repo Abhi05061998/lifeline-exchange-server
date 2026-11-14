@@ -15,7 +15,7 @@ export const createCamp = async (req, res) => {
 			!venue ||
 			!date ||
 			!organizedBy ||
-			organizerContactNumber
+			!organizerContactNumber
 		) {
 			return res.status(400).json({ message: "Please provide all details" });
 		}

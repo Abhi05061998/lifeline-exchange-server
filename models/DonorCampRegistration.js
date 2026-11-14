@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-
 const donorCampRegisterSchema = mongoose.Schema(
 	{
 		donor: {
@@ -27,4 +26,9 @@ const donorCampRegisterSchema = mongoose.Schema(
 	},
 );
 
-export default mongoose.model("DonorCampRegistration", donorCampRegisterSchema);
+donorCampRegisterSchema.index({ donor: 1, status: 1, donationDate: -1 });
+const DonorCampRegistration = mongoose.model(
+	"DonorCampRegistration",
+	donorCampRegisterSchema,
+);
+export default DonorCampRegistration;

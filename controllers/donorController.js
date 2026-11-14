@@ -2,7 +2,19 @@ import Donor from "../models/Donor.js";
 import Reservation from "../models/BloodReservation.js";
 import { hashPassword, comparePassword } from "../utils/passwordUtils.js";
 import { generateRefreshToken } from "../utils/jwtUtils.js";
+import DonorCampRegistration from "../models/DonorCampRegistration.js";
 
+export const getLatestDonationForDonor = async (donorId) => {
+	const latestRegistration = await DonorCampRegistration.findOne({
+		donor: donorId,
+		status: "Donated",
+	})
+		.populate("camp")
+		.sort({ donationDate: -1 });
+
+	if (!latestRegistration) return null;
+	return latestRegistration.camp?.date || latestRegistration.donationDate;
+};
 // Helper function to set the cookie cleanly
 const sendTokenCookie = (res, refreshToken) => {
 	res.cookie("donorRefreshToken", refreshToken, {
@@ -231,5 +243,47 @@ export const logoutDonor = async (req, res) => {
 		return res.status(200).json({ message: "Logged out successfully" });
 	} catch (err) {
 		return res.status(400).json({ message: err.message });
+	}
+};
+export const getDonorHistory = async (req, res) => {
+	try {
+		const donorId = req.user._id; // Matching your protect middleware format
+
+		// Use .find() to get ALL past camp registrations for the history table
+		const history = await DonorCampRegistration.find({
+			donor: donorId,
+		})
+			.populate("camp") // Pulls campName, venue, date, etc.
+			.sort({ createdAt: -1 });
+
+		return res.status(200).json({
+			success: true,
+			history: history || [],
+		});
+	} catch (err) {
+		return res.status(500).json({ message: err.message });
+	}
+};
+
+export const getDonorProfileStats = async (req, res) => {
+	try {
+		const donorId = req.user._id; // from protect middleware
+
+		// Count total successful donations dynamically from history
+		const totalDonations = await DonorCampRegistration.countDocuments({
+			donor: donorId,
+			status: "Donated",
+		});
+
+		// Get their absolute latest donation date dynamically using the helper above
+		const lastDonationDate = await getLatestDonationForDonor(donorId);
+
+		return res.status(200).json({
+			success: true,
+			totalDonations,
+			lastDonationDate,
+		});
+	} catch (err) {
+		return res.status(500).json({ message: err.message });
 	}
 };

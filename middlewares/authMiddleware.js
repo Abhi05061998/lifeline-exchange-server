@@ -13,7 +13,7 @@ export const protect = async (req, res, next) => {
 		}
 
 		const decoded = verifyToken(token);
-		req.user = decoded.id; // Attach user ID to the request
+		req.user = { _id: decoded.id }; // Attach user ID to the request
 		next();
 	} catch (err) {
 		return res
