@@ -253,35 +253,15 @@ export const getDonorHistory = async (req, res) => {
 		const history = await DonorCampRegistration.find({
 			donor: donorId,
 		})
-			.populate("camp") // Pulls campName, venue, date, etc.
+			.populate({
+				path: "camp",
+				select: "campName Venue date organizerContactNumber status venue", // 👈 Make sure organizerPhone is included
+			}) // Pulls campName, venue, date, etc.
 			.sort({ createdAt: -1 });
 
 		return res.status(200).json({
 			success: true,
 			history: history || [],
-		});
-	} catch (err) {
-		return res.status(500).json({ message: err.message });
-	}
-};
-
-export const getDonorProfileStats = async (req, res) => {
-	try {
-		const donorId = req.user._id; // from protect middleware
-
-		// Count total successful donations dynamically from history
-		const totalDonations = await DonorCampRegistration.countDocuments({
-			donor: donorId,
-			status: "Donated",
-		});
-
-		// Get their absolute latest donation date dynamically using the helper above
-		const lastDonationDate = await getLatestDonationForDonor(donorId);
-
-		return res.status(200).json({
-			success: true,
-			totalDonations,
-			lastDonationDate,
 		});
 	} catch (err) {
 		return res.status(500).json({ message: err.message });

@@ -12,5 +12,4 @@ router.post("/register", registerDonor);
 router.post("/login", loginDonor);
 router.post("/logout", logoutDonor);
 router.get("/donationHistory", protect, getDonorHistory);
-router.get("/profileStats", protect, getDonorHistory);
 export default router;
