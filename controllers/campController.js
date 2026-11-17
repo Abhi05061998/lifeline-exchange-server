@@ -2,8 +2,21 @@ import Camp from "../models/Camp.js";
 import { dateToObjectFunction } from "../utils/dateUtils.js";
 export const createCamp = async (req, res) => {
 	try {
-		const { campName, venue, date, organizedBy, status } = req.body;
-		if (!campName || !venue || !date || !organizedBy) {
+		const {
+			campName,
+			venue,
+			date,
+			organizedBy,
+			organizerContactNumber,
+			status,
+		} = req.body;
+		if (
+			!campName ||
+			!venue ||
+			!date ||
+			!organizedBy ||
+			!organizerContactNumber
+		) {
 			return res.status(400).json({ message: "Please provide all details" });
 		}
 		const existingCamp = await Camp.findOne({
@@ -11,6 +24,7 @@ export const createCamp = async (req, res) => {
 			venue: venue,
 			date: dateToObjectFunction(date),
 			organizedBy: organizedBy,
+			organizerContactNumber: organizerContactNumber,
 		});
 		if (existingCamp) {
 			return res.status(400).json({ message: "Camp already exists" });
@@ -20,6 +34,8 @@ export const createCamp = async (req, res) => {
 			venue: venue,
 			date: dateToObjectFunction(date),
 			organizedBy: organizedBy,
+			organizerContactNumber,
+			organizerContactNumber,
 			status: status,
 		});
 		await newCamp.save();

@@ -2,6 +2,8 @@ import express from "express";
 import {
 	getOfficialDashboard,
 	updateOfficialProfile,
+	getDonorDashboard,
+	updateDonorProfile,
 } from "../controllers/dashboardController.js";
 import { protect, isOfficial } from "../middlewares/authMiddleware.js";
 
@@ -14,4 +16,6 @@ router.get("/official", protect, isOfficial, getOfficialDashboard);
 router.put("/official/update/:id", protect, isOfficial, updateOfficialProfile);
 
 // also have to include donor dashboard
+router.get("/donor", protect, getDonorDashboard);
+router.put("/donor/update", protect, updateDonorProfile);
 export default router;

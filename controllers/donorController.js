@@ -1,11 +1,30 @@
 import Donor from "../models/Donor.js";
+import Reservation from "../models/BloodReservation.js";
 import { hashPassword, comparePassword } from "../utils/passwordUtils.js";
-import { dateToObjectFunction } from "../utils/dateUtils.js";
-import {
-	generateLoginToken,
-	generateRefreshToken,
-	verifyToken,
-} from "../utils/jwtUtils.js";
+import { generateRefreshToken } from "../utils/jwtUtils.js";
+import DonorCampRegistration from "../models/DonorCampRegistration.js";
+
+export const getLatestDonationForDonor = async (donorId) => {
+	const latestRegistration = await DonorCampRegistration.findOne({
+		donor: donorId,
+		status: "Donated",
+	})
+		.populate("camp")
+		.sort({ donationDate: -1 });
+
+	if (!latestRegistration) return null;
+	return latestRegistration.camp?.date || latestRegistration.donationDate;
+};
+// Helper function to set the cookie cleanly
+const sendTokenCookie = (res, refreshToken) => {
+	res.cookie("donorRefreshToken", refreshToken, {
+		httpOnly: true,
+		maxAge: 30 * 24 * 60 * 60 * 1000, // 30 Days
+		sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
+		secure: process.env.NODE_ENV === "production",
+	});
+};
+
 export const registerDonor = async (req, res) => {
 	try {
 		const {
@@ -15,15 +34,15 @@ export const registerDonor = async (req, res) => {
 			password,
 			bloodGroup,
 			age,
-			city,
 			gender,
 			address,
+			city,
 			state,
 			country,
 			pinCode,
-			camp,
 			lastDonationDate,
 		} = req.body;
+
 		if (
 			!fullName ||
 			!email ||
@@ -36,19 +55,20 @@ export const registerDonor = async (req, res) => {
 			!address ||
 			!state ||
 			!country ||
-			!pinCode ||
-			!camp
+			!pinCode
 		) {
 			return res
 				.status(400)
 				.json({ message: "Please provide all credentials" });
 		}
-		const existingDonor = await Donor.findOne({ phone: phone, email: email });
+
+		const existingDonor = await Donor.findOne({ phone, email });
 		if (existingDonor) {
 			return res.status(400).json({
 				message: "Donor with this phone number or email already exists.",
 			});
 		}
+
 		const newDonor = new Donor({
 			fullName,
 			email,
@@ -62,24 +82,33 @@ export const registerDonor = async (req, res) => {
 			state,
 			country,
 			pinCode,
-			camp,
-			lastDonationDate: lastDonationDate,
+			lastDonationDate: lastDonationDate || null,
 		});
+
 		await newDonor.save();
-		const loginToken = generateLoginToken(newDonor._id);
+		// Generate 30-day session cookie
 		const refreshToken = generateRefreshToken(newDonor._id);
-		if (!loginToken || !refreshToken) {
-			return res.status(400).json({ message: "Token generation failed" });
-		}
-		res.cookie("donorRefreshToken", refreshToken, {
-			httpOnly: true,
-			maxAge: 30 * 24 * 60 * 60 * 1000,
-			sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
-			secure: process.env.NODE_ENV === "production",
+		sendTokenCookie(res, refreshToken);
+		const myReservations = await Reservation.find({ donor: newDonor._id });
+
+		return res.status(201).json({
+			message: "Donor registered successfully.",
+			user: {
+				id: newDonor._id,
+				fullName: newDonor.fullName,
+				email: newDonor.email,
+				bloodGroup: newDonor.bloodGroup,
+				age: newDonor.age,
+				city: newDonor.city,
+				gender: newDonor.gender,
+				address: newDonor.address,
+				state: newDonor.state,
+				country: newDonor.country,
+				pinCode: newDonor.pinCode,
+				lastDonationDate: newDonor.lastDonationDate || null,
+				myReservations,
+			},
 		});
-		return res
-			.status(201)
-			.json({ message: "Donor registered successfully.", newDonor });
 	} catch (err) {
 		return res.status(400).json({ error: err.message });
 	}
@@ -168,62 +197,42 @@ export const loginDonor = async (req, res) => {
 				.status(400)
 				.json({ message: "Please provide email/phone and password" });
 		}
+
 		const user = await Donor.findOne({
 			$or: [{ email: identifier }, { phone: identifier }],
 		});
-		if (!user) {
-			return res.status(400).json({ message: "Invalid Credentials" });
+		const myReservations = await Reservation.find({ donor: user._id });
+		if (!user || !(await comparePassword(password, user.password))) {
+			return res.status(400).json({ message: "Invalid credentials" });
 		}
-		const isPasswordCorrect = await comparePassword(password, user.password);
-		if (!isPasswordCorrect) {
-			return res.status(400).json({ message: "Invalid Password" });
-		}
-		const loginToken = generateLoginToken(user._id);
+
+		// Generate 30-day session cookie
 		const refreshToken = generateRefreshToken(user._id);
-		if (!loginToken || !refreshToken) {
-			return res.status(400).json({ message: "Token generation failed" });
-		}
-		res.cookie("donorRefreshToken", refreshToken, {
-			httpOnly: true,
-			maxAge: 30 * 24 * 60 * 60 * 1000,
-			sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
-			secure: process.env.NODE_ENV === "production",
-		});
+		sendTokenCookie(res, refreshToken);
+
 		return res.status(200).json({
 			message: "Login Successful",
 			user: {
 				id: user._id,
 				fullName: user.fullName,
 				email: user.email,
-				phone: user.phone,
+				bloodGroup: user.bloodGroup,
+				age: user.age,
+				city: user.city,
+				gender: user.gender,
+				address: user.address,
+				state: user.state,
+				country: user.country,
+				pinCode: user.pinCode,
+				lastDonationDate: user.lastDonationDate || null,
+				myReservations,
 			},
 		});
 	} catch (err) {
-		res.status(400).json({ message: err.message });
+		res.status(500).json({ message: err.message });
 	}
 };
-export const refreshAccessTokenForDonor = async (req, res) => {
-	try {
-		const { donorRefreshToken } = req.cookies;
-		if (!donorRefreshToken) {
-			return res
-				.status(401)
-				.json({ message: "No refresh token, please login again" });
-		}
-		const decoded = verifyToken(donorRefreshToken);
-		if (!decoded) {
-			return res
-				.status(403)
-				.json({ message: "Invalid or expired refresh token" });
-		}
-		const newLoginToken = generateLoginToken(decoded.id);
-		return res.status(200).json({ loginToken: newLoginToken });
-	} catch (err) {
-		return res
-			.status(403)
-			.json({ message: "Token Refresh Failed", error: err.message });
-	}
-};
+
 export const logoutDonor = async (req, res) => {
 	try {
 		res.clearCookie("donorRefreshToken", {
@@ -234,5 +243,27 @@ export const logoutDonor = async (req, res) => {
 		return res.status(200).json({ message: "Logged out successfully" });
 	} catch (err) {
 		return res.status(400).json({ message: err.message });
+	}
+};
+export const getDonorHistory = async (req, res) => {
+	try {
+		const donorId = req.user._id; // Matching your protect middleware format
+
+		// Use .find() to get ALL past camp registrations for the history table
+		const history = await DonorCampRegistration.find({
+			donor: donorId,
+		})
+			.populate({
+				path: "camp",
+				select: "campName Venue date organizerContactNumber status venue", // 👈 Make sure organizerPhone is included
+			}) // Pulls campName, venue, date, etc.
+			.sort({ createdAt: -1 });
+
+		return res.status(200).json({
+			success: true,
+			history: history || [],
+		});
+	} catch (err) {
+		return res.status(500).json({ message: err.message });
 	}
 };

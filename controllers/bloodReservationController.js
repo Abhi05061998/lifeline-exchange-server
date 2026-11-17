@@ -66,3 +66,18 @@ export const createReservation = async (req, res) => {
 		return res.status(500).json({ message: err.message });
 	}
 };
+export const getAllReservations = async (req, res) => {
+	try {
+		const reservations = await BloodReservation.find().sort({ createdAt: -1 });
+		if (!reservations || reservations.length === 0) {
+			return res
+				.status(404)
+				.json({ message: "No Blood Reservations are Found" });
+		}
+		return res
+			.status(200)
+			.json({ success: true, count: reservations.length, data: reservations });
+	} catch (err) {
+		return res.status(500).json({ error: err.message });
+	}
+};

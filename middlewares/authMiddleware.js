@@ -1,28 +1,27 @@
 import { verifyToken } from "../utils/jwtUtils.js";
 import Officials from "../models/Officials.js";
+
 export const protect = async (req, res, next) => {
 	try {
-		if (
-			req.headers.authorization &&
-			req.headers.authorization.startsWith("Bearer")
-		) {
-			const token = req.headers.authorization.split(" ")[1];
-			if (!token) {
-				return res
-					.status(401)
-					.json({ message: "Not authorized, no token provided" });
-			}
-			const decoded = verifyToken(token);
-			req.user = decoded.id;
-			return next();
+		// Read the 30-day session cookie directly from the request
+		const token = req.cookies.donorRefreshToken;
+
+		if (!token) {
+			return res
+				.status(401)
+				.json({ message: "Not authorized, no session found" });
 		}
+
+		const decoded = verifyToken(token);
+		req.user = { _id: decoded.id }; // Attach user ID to the request
+		next();
+	} catch (err) {
 		return res
 			.status(401)
-			.json({ message: "Not authorized, no token provided" });
-	} catch (err) {
-		next(err);
+			.json({ message: "Session expired, please login again" });
 	}
 };
+
 export const isOfficial = async (req, res, next) => {
 	try {
 		const user = await Officials.findById(req.user);
@@ -31,9 +30,8 @@ export const isOfficial = async (req, res, next) => {
 				.status(401)
 				.json({ message: "Not authorized, user not found" });
 		}
-		const userRole = user.role;
 		const allowedRoles = ["admin", "volunteer", "doctor"];
-		if (allowedRoles.includes(userRole)) {
+		if (allowedRoles.includes(user.role)) {
 			return next();
 		}
 		return res.status(403).json({ message: "Access denied: Officials only." });
@@ -41,11 +39,11 @@ export const isOfficial = async (req, res, next) => {
 		next(err);
 	}
 };
+
 export const isOfficialAdmin = async (req, res, next) => {
 	try {
 		const user = await Officials.findById(req.user);
-		const userRole = user.role;
-		if (userRole === "admin") {
+		if (user && user.role === "admin") {
 			return next();
 		}
 		return res.status(403).json({ message: "Access denied: Admins only." });

@@ -2,11 +2,6 @@ import mongoose from "mongoose";
 
 const donorSchema = mongoose.Schema(
 	{
-		camp: {
-			type: mongoose.Schema.Types.ObjectId,
-			ref: "Camp",
-			required: true,
-		},
 		fullName: { type: String, required: true },
 		email: { type: String, required: true, unique: true },
 		phone: {

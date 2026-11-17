@@ -24,7 +24,9 @@ export const trackStatus = async (req, res) => {
 			const userId = user._id;
 			const donorRegistrationDetails = await DonorCampRegistration.findOne({
 				donor: userId,
-			}).populate("camp", "campName venue date");
+			})
+				.populate("camp", "campName venue date organizedBy status")
+				.populate("donor", "email phone bloodGroup age gender ");
 			if (!donorRegistrationDetails) {
 				return res.status(400).json({
 					message: "Camp registration details of this donor are not found",
@@ -33,29 +35,34 @@ export const trackStatus = async (req, res) => {
 			return res.status(200).json({
 				message: "Tracking details are found",
 				user: {
-					ID: userId,
-					Name: user.fullName,
-					Camp_details: donorRegistrationDetails.camp,
-					Status: donorRegistrationDetails.status,
-					DonationDate:
+					id: userId,
+					name: user.fullName,
+					camp_details: donorRegistrationDetails.camp,
+					status: donorRegistrationDetails.status,
+					donationDate:
 						donorRegistrationDetails.donationDate ?
 							objectToDateFunction(donorRegistrationDetails.donationDate)
 						:	"Not donated yet",
-					Registered_on: objectToDateFunction(
+					registered_on: objectToDateFunction(
 						donorRegistrationDetails.createdAt,
 					),
+					donor_details: donorRegistrationDetails.donor,
 				},
 			});
 		} else {
-			const { contactNumber } = req.body;
-			if (!contactNumber) {
+			const { identifier } = req.body;
+			if (!identifier) {
 				return res
 					.status(400)
-					.json({ message: "Please provide contact number" });
+					.json({ message: "Please provide id or email or phone" });
 			}
+
 			const reservationDetails = await BloodReservation.find({
-				contactNumber: contactNumber,
-			}).populate("bloodBankId", "name address city contactNumber coordinates");
+				$or: [{ contactEmail: identifier }, { contactNumber: identifier }],
+			}).populate(
+				"bloodBankId",
+				"name address city state contactNumber mapLocation",
+			);
 			if (!reservationDetails || reservationDetails.length === 0) {
 				return res
 					.status(400)
@@ -67,6 +74,8 @@ export const trackStatus = async (req, res) => {
 			});
 		}
 	} catch (err) {
-		return res.status(500).json({ message: "Failed to track" });
+		return res
+			.status(500)
+			.json({ message: "Failed to track", error: err.message });
 	}
 };
