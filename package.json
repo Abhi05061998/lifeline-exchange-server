@@ -27,6 +27,7 @@
     "nodemon": "^3.1.14"
   },
   "allowScripts": {
-    "bcrypt@6.0.0": true
+    "bcrypt@6.0.0": true,
+    "core-js@3.51.0": true
   }
 }
