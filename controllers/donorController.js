@@ -201,10 +201,10 @@ export const loginDonor = async (req, res) => {
 		const user = await Donor.findOne({
 			$or: [{ email: identifier }, { phone: identifier }],
 		});
-		const myReservations = await Reservation.find({ donor: user._id });
 		if (!user || !(await comparePassword(password, user.password))) {
 			return res.status(400).json({ message: "Invalid credentials" });
 		}
+		const myReservations = await Reservation.find({ donor: user._id });
 
 		// Generate 30-day session cookie
 		const refreshToken = generateRefreshToken(user._id);
