@@ -144,50 +144,57 @@ export const getDonorById = async (req, res) => {
 	}
 };
 export const updateDonorById = async (req, res) => {
-	const id = req.params.id;
-	const {
-		fullName,
-		email,
-		phone,
-		bloodGroup,
-		age,
-		city,
-		gender,
-		address,
-		state,
-		country,
-		pinCode,
-		camp,
-		lastDonationDate,
-	} = req.body;
-	const existingDonor = await Donor.findOne({ _id: id });
-	if (!existingDonor) {
-		return res.status(404).json({ message: "Donor not found" });
+	try {
+		const id = req.params.id;
+		const {
+			fullName,
+			email,
+			phone,
+			bloodGroup,
+			age,
+			city,
+			gender,
+			address,
+			state,
+			country,
+			pinCode,
+			camp,
+			lastDonationDate,
+		} = req.body;
+		const existingDonor = await Donor.findOne({ _id: id });
+		if (!existingDonor) {
+			return res.status(404).json({ message: "Donor not found" });
+		}
+		const update = {
+			fullName: fullName,
+			email: email,
+			phone: phone,
+			bloodGroup,
+			age: age,
+			city: city,
+			gender: gender,
+			address: address,
+			state: state,
+			country: country,
+			pinCode: pinCode,
+			camp: camp,
+			lastDonationDate: dateToObjectFunction(lastDonationDate),
+		};
+		const updatedDonor = await Donor.findOneAndUpdate({ _id: id }, update, {
+			new: true,
+		});
+		if (!updatedDonor) {
+			return res.status(400).json({ message: "Couldn't Update the donor" });
+		}
+		return res
+			.status(200)
+			.json({ message: "Donor Updated Successfully", updatedDonor });
+	} catch (error) {
+		return res.status(500).json({
+			success: false,
+			message: error.message || "Failed to Update the donor.",
+		});
 	}
-	const update = {
-		fullName: fullName,
-		email: email,
-		phone: phone,
-		bloodGroup,
-		age: age,
-		city: city,
-		gender: gender,
-		address: address,
-		state: state,
-		country: country,
-		pinCode: pinCode,
-		camp: camp,
-		lastDonationDate: dateToObjectFunction(lastDonationDate),
-	};
-	const updatedDonor = await Donor.findOneAndUpdate({ _id: id }, update, {
-		new: true,
-	});
-	if (!updatedDonor) {
-		return res.status(400).json({ message: "Couldn't Update the donor" });
-	}
-	return res
-		.status(200)
-		.json({ message: "Donor Updated Successfully", updatedDonor });
 };
 export const loginDonor = async (req, res) => {
 	try {

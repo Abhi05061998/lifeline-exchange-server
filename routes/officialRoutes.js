@@ -12,6 +12,7 @@ import {
 import {
 	createBloodBank,
 	deleteBloodBank,
+	updateBloodBankById,
 } from "../controllers/bloodBankController.js";
 import {
 	protect,
@@ -30,6 +31,8 @@ router.post("/logout", logoutOfficial);
 router.post("/createBloodBank", createBloodBank);
 router.delete("/deleteBloodBank/:id", deleteBloodBank);
 router.put("/update/:id", protect, isOfficialAdmin, updateOfficialById);
+// router.put("/update/:id", protect, isOfficialAdmin, updateBloodBankById);
+router.put("/updateBloodBank/:id", updateBloodBankById);
 router.put(
 	"/update/bloodReservation/:id",
 	protect,

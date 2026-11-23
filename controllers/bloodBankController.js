@@ -104,3 +104,67 @@ export const deleteBloodBank = async (req, res) => {
 		});
 	}
 };
+export const updateBloodBankById = async (req, res) => {
+	try {
+		const { id } = req.params;
+
+		if (!mongoose.Types.ObjectId.isValid(id)) {
+			return res.status(400).json({
+				success: false,
+				message: "Invalid Blood Bank ID format.",
+			});
+		}
+
+		const {
+			name,
+			licenseNumber,
+			address,
+			city,
+			state,
+			contactNumber,
+			mapLocation,
+			inventory,
+		} = req.body || {};
+
+		const existingBloodBank = await BloodBank.findById(id);
+		if (!existingBloodBank) {
+			return res.status(404).json({
+				success: false,
+				message: "Blood Bank not found.",
+			});
+		}
+
+		const update = {
+			name,
+			licenseNumber,
+			address,
+			city,
+			state,
+			contactNumber,
+			mapLocation,
+			inventory,
+		};
+
+		const updatedBloodBank = await BloodBank.findByIdAndUpdate(id, update, {
+			runValidators: true,
+		});
+
+		if (!updatedBloodBank) {
+			return res.status(400).json({
+				success: false,
+				message: "Couldn't update the Blood Bank.",
+			});
+		}
+
+		return res.status(200).json({
+			success: true,
+			message: "Blood Bank updated successfully.",
+			data: updatedBloodBank,
+		});
+	} catch (error) {
+		return res.status(500).json({
+			success: false,
+			message: error.message || "Failed to update the Blood Bank.",
+		});
+	}
+};
