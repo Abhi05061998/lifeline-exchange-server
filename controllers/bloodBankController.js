@@ -1,5 +1,5 @@
 import BloodBank from "../models/BloodBank.js";
-
+import mongoose from "mongoose";
 export const createBloodBank = async (req, res) => {
 	try {
 		const {
@@ -71,8 +71,6 @@ export const getBloodBankById = async (req, res) => {
 		return res.status(500).json({ message: err.message });
 	}
 };
-import mongoose from "mongoose";
-
 export const deleteBloodBank = async (req, res) => {
 	try {
 		const { id } = req.params;

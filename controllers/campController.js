@@ -1,5 +1,6 @@
+import mongoose from "mongoose";
 import Camp from "../models/Camp.js";
-import { dateToObjectFunction } from "../utils/dateUtils.js";
+
 export const createCamp = async (req, res) => {
 	try {
 		const {
@@ -22,7 +23,7 @@ export const createCamp = async (req, res) => {
 		const existingCamp = await Camp.findOne({
 			campName: campName,
 			venue: venue,
-			date: dateToObjectFunction(date),
+			date: date,
 			organizedBy: organizedBy,
 			organizerContactNumber: organizerContactNumber,
 		});
@@ -32,7 +33,7 @@ export const createCamp = async (req, res) => {
 		const newCamp = new Camp({
 			campName: campName,
 			venue: venue,
-			date: dateToObjectFunction(date),
+			date: date,
 			organizedBy: organizedBy,
 			organizerContactNumber,
 			organizerContactNumber,
@@ -80,7 +81,14 @@ export const getCampById = async (req, res) => {
 export const updateCampById = async (req, res) => {
 	try {
 		const id = req.params.id;
-		const { campName, venue, date, organizedBy, status } = req.body;
+		const {
+			campName,
+			venue,
+			date,
+			organizedBy,
+			organizerContactNumber,
+			status,
+		} = req.body;
 		const existingCamp = await Camp.findById(id);
 		if (!existingCamp) {
 			return res.status(404).json({ message: "Camp not found" });
@@ -88,18 +96,48 @@ export const updateCampById = async (req, res) => {
 		const update = {
 			campName: campName,
 			venue: venue,
-			date: dateToObjectFunction(date),
+			date: date,
 			organizedBy: organizedBy,
+			organizerContactNumber: organizerContactNumber,
 			status: status,
 		};
-		const updatedCamp = await Camp.findOneAndUpdate({ _id: id }, update, {
-			new: true,
-		});
+		const updatedCamp = await Camp.findOneAndUpdate({ _id: id }, update);
 		if (!updatedCamp) {
 			return res.status(400).json({ message: "Couldn't Update the camp" });
 		}
 		return res.status(200).json({ message: "Camp Updated Successfully" });
 	} catch (err) {
 		return res.status(400).json({ message: err.message });
+	}
+};
+export const deleteCampById = async (req, res) => {
+	try {
+		const { id } = req.params;
+
+		if (!mongoose.Types.ObjectId.isValid(id)) {
+			return res.status(400).json({
+				success: false,
+				message: "Invalid Camp ID format.",
+			});
+		}
+
+		const deletedCamp = await Camp.findByIdAndDelete(id);
+
+		if (!deletedCamp) {
+			return res.status(404).json({
+				success: false,
+				message: "Camp not found.",
+			});
+		}
+
+		return res.status(200).json({
+			success: true,
+			message: "Camp deleted successfully.",
+		});
+	} catch (error) {
+		return res.status(500).json({
+			success: false,
+			message: error.message || "Failed to delete Camp.",
+		});
 	}
 };

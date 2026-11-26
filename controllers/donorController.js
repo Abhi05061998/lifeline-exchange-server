@@ -180,9 +180,7 @@ export const updateDonorById = async (req, res) => {
 			camp: camp,
 			lastDonationDate: dateToObjectFunction(lastDonationDate),
 		};
-		const updatedDonor = await Donor.findOneAndUpdate({ _id: id }, update, {
-			new: true,
-		});
+		const updatedDonor = await Donor.findOneAndUpdate({ _id: id }, update);
 		if (!updatedDonor) {
 			return res.status(400).json({ message: "Couldn't Update the donor" });
 		}
