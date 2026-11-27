@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Camp from "../models/Camp.js";
+import DonorCampRegistration from "../models/DonorCampRegistration.js";
 
 export const createCamp = async (req, res) => {
 	try {
@@ -47,15 +48,40 @@ export const createCamp = async (req, res) => {
 		return res.status(400).json({ message: err.message });
 	}
 };
-export const getAllCamp = async (req, res) => {
+export const getAllCamps = async (req, res) => {
 	try {
-		const camps = await Camp.find().sort({ createdAt: -1 });
-		if (!camps || camps.length === 0) {
-			return res.status(400).json({ message: "No camp is found" });
-		}
-		return res.status(200).json({ success: true, camps });
-	} catch (err) {
-		return res.status(400).json({ message: err.message });
+		const camps = await Camp.find().sort({ date: -1 }).lean(); // .lean() returns plain JavaScript objects instead of heavy Mongoose documents, making it easy to add new properties like totalDonors.
+
+		// Single aggregation across all registrations grouped by camp reference
+		const donorCounts = await DonorCampRegistration.aggregate([
+			{
+				$group: {
+					_id: "$camp", // replace "camp" with your actual ObjectId field name
+					totalDonors: { $sum: 1 },
+				},
+			},
+		]);
+
+		// Map camp ID -> total donor count
+		const countMap = new Map(
+			donorCounts.map((item) => [String(item._id), item.totalDonors]),
+		);
+
+		const campsWithDonorCount = camps.map((camp) => ({
+			...camp,
+			totalDonors: countMap.get(String(camp._id)) ?? 0,
+		}));
+
+		return res.status(200).json({
+			success: true,
+			camps: campsWithDonorCount,
+		});
+	} catch (error) {
+		console.error("Error fetching camps:", error);
+		return res.status(500).json({
+			success: false,
+			message: "Failed to fetch camps",
+		});
 	}
 };
 export const getCampById = async (req, res) => {

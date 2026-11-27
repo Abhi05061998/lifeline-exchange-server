@@ -1,7 +1,7 @@
 import express from "express";
 import {
 	createCamp,
-	getAllCamp,
+	getAllCamps,
 	getCampById,
 	updateCampById,
 	deleteCampById,
@@ -9,7 +9,7 @@ import {
 import { protect, isOfficial } from "../middlewares/authMiddleware.js";
 const router = express.Router();
 
-router.get("/", getAllCamp);
+router.get("/", getAllCamps);
 // router.post("/create", protect, isOfficial, createCamp);
 router.post("/create", createCamp);
 // router.put("/update/:id", protect, isOfficial, updateCampById);

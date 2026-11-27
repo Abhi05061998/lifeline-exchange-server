@@ -1,5 +1,7 @@
+import mongoose from "mongoose";
 import DonorCampRegistration from "../models/DonorCampRegistration.js";
 import Donor from "../models/Donor.js";
+import Camp from "../models/Camp.js";
 // Helper to dynamically find the latest completed donation date
 import { getLatestDonationForDonor } from "./donorController.js";
 export const donorCampRegister = async (req, res) => {
@@ -88,5 +90,46 @@ export const markRegistrationAsDonated = async (req, res) => {
 		});
 	} catch (err) {
 		return res.status(500).json({ message: err.message });
+	}
+};
+export const getTotalDonorsCount = async (req, res) => {
+	try {
+		const { id } = req.params;
+
+		if (!mongoose.Types.ObjectId.isValid(id)) {
+			return res.status(400).json({ message: "Invalid camp ID" });
+		}
+
+		const registeredCamp = await Camp.findById(id);
+		if (!registeredCamp) {
+			return res.status(404).json({ message: "Camp not found" });
+		}
+
+		const donorCounts = await DonorCampRegistration.aggregate([
+			{
+				$match: {
+					camp: new mongoose.Types.ObjectId(id),
+				},
+			},
+			{
+				$group: {
+					_id: null,
+					totalDonors: { $sum: 1 },
+				},
+			},
+		]);
+
+		const totalDonors = donorCounts[0]?.totalDonors ?? 0;
+
+		return res.status(200).json({
+			message: "Total donor count fetched successfully",
+			campId: id,
+			totalDonors,
+		});
+	} catch (error) {
+		console.error("Error fetching total donors count:", error);
+		return res.status(500).json({
+			message: "Failed to fetch total donors count",
+		});
 	}
 };
