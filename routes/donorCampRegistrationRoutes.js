@@ -1,13 +1,17 @@
 import express from "express";
 import {
 	donorCampRegister,
-	markRegistrationAsDonated,
+	getAllCampRegistrations,
+	updateDonorCampRegistration,
 } from "../controllers/donorCampRegistrationController.js";
-import { protect } from "../middlewares/authMiddleware.js";
+import { protect, isOfficial } from "../middlewares/authMiddleware.js";
 
 const router = express.Router();
 
+router.get("/getAllCampRegistrations", getAllCampRegistrations);
+// router.get("/getAllCampRegistrations",isOfficial,getAllCampRegistrations)
 router.post("/", protect, donorCampRegister);
-router.patch("/markRegistrations", markRegistrationAsDonated);
+// router.put("/updateRegistration/:id",isOfficial, updateDonorCampRegistration);
+router.put("/updateRegistration/:id", updateDonorCampRegistration);
 
 export default router;

@@ -1,7 +1,6 @@
 import mongoose from "mongoose";
 import DonorCampRegistration from "../models/DonorCampRegistration.js";
 import Donor from "../models/Donor.js";
-import Camp from "../models/Camp.js";
 // Helper to dynamically find the latest completed donation date
 import { getLatestDonationForDonor } from "./donorController.js";
 export const donorCampRegister = async (req, res) => {
@@ -54,33 +53,75 @@ export const donorCampRegister = async (req, res) => {
 		return res.status(500).json({ message: err.message });
 	}
 };
-export const markRegistrationAsDonated = async (req, res) => {
+
+export const getAllCampRegistrations = async (req, res) => {
 	try {
-		const { registrationId, status } = req.body; // Grabs "Donated" from the URL
-		console.log(registrationId);
+		const registrations = await DonorCampRegistration.find()
+			.populate({
+				path: "donor",
+				select: "fullName phone bloodGroup", // match your Donor schema field names
+			})
+			.populate({
+				path: "camp",
+				select: "campName venue date", // match your Camp schema field names
+			})
+			.sort({ createdAt: -1 })
+			.lean();
+
+		return res.status(200).json({
+			success: true,
+			registrations,
+		});
+	} catch (error) {
+		console.error("Error fetching camp registrations:", error);
+		return res.status(500).json({
+			success: false,
+			message: "Failed to fetch camp registrations",
+		});
+	}
+};
+export const updateDonorCampRegistration = async (req, res) => {
+	try {
+		const { id: registrationId } = req.params;
+		const { status } = req.body;
+
+		if (!mongoose.Types.ObjectId.isValid(registrationId)) {
+			return res.status(400).json({
+				success: false,
+				message: "Invalid registration ID",
+			});
+		}
+
+		if (!["Not Donated", "Donated", "Rejected", "Cancelled"].includes(status)) {
+			return res.status(400).json({
+				success: false,
+				message: "Invalid registration status",
+			});
+		}
+
 		const registration =
 			await DonorCampRegistration.findById(registrationId).populate("camp");
 
 		if (!registration) {
-			return res.status(404).json({ message: "Registration not found" });
+			return res.status(404).json({
+				success: false,
+				message: "Registration not found",
+			});
 		}
 
-		// Apply status (e.g., "Donated")
 		registration.status = status;
+		registration.donationDate =
+			status === "Donated" ? registration.camp?.date || new Date() : null;
 
-		const donationDate = registration.camp?.date || new Date();
+		await registration.save();
 
-		if (status === "Donated") {
-			registration.donationDate = donationDate;
-			await registration.save();
-
-			// Sync donor profile lastDonationDate
+		if (registration.donor) {
+			const latestDonationDate = await getLatestDonationForDonor(
+				registration.donor,
+			);
 			await Donor.findByIdAndUpdate(registration.donor, {
-				lastDonationDate: donationDate,
+				lastDonationDate: latestDonationDate,
 			});
-		} else {
-			registration.donationDate = null;
-			await registration.save();
 		}
 
 		return res.status(200).json({
@@ -89,47 +130,10 @@ export const markRegistrationAsDonated = async (req, res) => {
 			registration,
 		});
 	} catch (err) {
-		return res.status(500).json({ message: err.message });
-	}
-};
-export const getTotalDonorsCount = async (req, res) => {
-	try {
-		const { id } = req.params;
-
-		if (!mongoose.Types.ObjectId.isValid(id)) {
-			return res.status(400).json({ message: "Invalid camp ID" });
-		}
-
-		const registeredCamp = await Camp.findById(id);
-		if (!registeredCamp) {
-			return res.status(404).json({ message: "Camp not found" });
-		}
-
-		const donorCounts = await DonorCampRegistration.aggregate([
-			{
-				$match: {
-					camp: new mongoose.Types.ObjectId(id),
-				},
-			},
-			{
-				$group: {
-					_id: null,
-					totalDonors: { $sum: 1 },
-				},
-			},
-		]);
-
-		const totalDonors = donorCounts[0]?.totalDonors ?? 0;
-
-		return res.status(200).json({
-			message: "Total donor count fetched successfully",
-			campId: id,
-			totalDonors,
-		});
-	} catch (error) {
-		console.error("Error fetching total donors count:", error);
+		console.error("Error updating donor camp registration:", err);
 		return res.status(500).json({
-			message: "Failed to fetch total donors count",
+			success: false,
+			message: err.message || "Failed to update registration status",
 		});
 	}
 };
