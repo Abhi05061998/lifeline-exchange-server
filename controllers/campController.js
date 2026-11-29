@@ -48,7 +48,7 @@ export const createCamp = async (req, res) => {
 		return res.status(400).json({ message: err.message });
 	}
 };
-export const getAllCamps = async (req, res) => {
+export const getAllCamps = async (_, res) => {
 	try {
 		const camps = await Camp.find().sort({ date: -1 }).lean(); // .lean() returns plain JavaScript objects instead of heavy Mongoose documents, making it easy to add new properties like totalDonors.
 

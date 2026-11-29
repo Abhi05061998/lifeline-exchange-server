@@ -113,7 +113,7 @@ export const registerDonor = async (req, res) => {
 		return res.status(400).json({ error: err.message });
 	}
 };
-export const getAllDonors = async (req, res) => {
+export const getAllDonors = async (_, res) => {
 	try {
 		const donors = await Donor.find()
 			.populate("camp", "campName venue date")
@@ -238,7 +238,7 @@ export const loginDonor = async (req, res) => {
 	}
 };
 
-export const logoutDonor = async (req, res) => {
+export const logoutDonor = async (_, res) => {
 	try {
 		res.clearCookie("donorRefreshToken", {
 			httpOnly: true,

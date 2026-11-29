@@ -46,7 +46,7 @@ export const createBloodBank = async (req, res) => {
 		return res.status(500).json({ message: err.message });
 	}
 };
-export const getAllBloodBanks = async (req, res) => {
+export const getAllBloodBanks = async (_, res) => {
 	try {
 		const bloodBanks = await BloodBank.find().sort({ name: 1 });
 		if (bloodBanks.length === 0) {

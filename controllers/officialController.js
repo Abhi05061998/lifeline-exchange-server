@@ -9,6 +9,7 @@ import {
 	verifyToken,
 } from "../utils/jwtUtils.js";
 import { comparePassword, hashPassword } from "../utils/passwordUtils.js";
+
 export const registerOfficial = async (req, res) => {
 	try {
 		const { fullName, email, phone, role, password } = req.body;
@@ -52,7 +53,7 @@ export const registerOfficial = async (req, res) => {
 		return res.status(400).json({ error: err.message });
 	}
 };
-export const getAllOfficials = async (req, res) => {
+export const getAllOfficials = async (_, res) => {
 	try {
 		const officials = await Official.find().sort({ createdAt: -1 });
 		if (!officials || officials.length === 0) {
@@ -170,7 +171,7 @@ export const refreshAccessTokenForOfficial = async (req, res) => {
 			.json({ message: "Token Refresh Failed", error: err.message });
 	}
 };
-export const logoutOfficial = async (req, res) => {
+export const logoutOfficial = async (_, res) => {
 	try {
 		res.clearCookie("officialRefreshToken", {
 			httpOnly: true,

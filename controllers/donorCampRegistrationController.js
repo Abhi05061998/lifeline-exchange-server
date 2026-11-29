@@ -54,7 +54,7 @@ export const donorCampRegister = async (req, res) => {
 	}
 };
 
-export const getAllCampRegistrations = async (req, res) => {
+export const getAllCampRegistrations = async (_, res) => {
 	try {
 		const registrations = await DonorCampRegistration.find()
 			.populate({
@@ -80,6 +80,7 @@ export const getAllCampRegistrations = async (req, res) => {
 		});
 	}
 };
+
 export const updateDonorCampRegistration = async (req, res) => {
 	try {
 		const { id: registrationId } = req.params;

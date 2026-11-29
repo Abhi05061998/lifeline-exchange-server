@@ -66,7 +66,7 @@ export const createReservation = async (req, res) => {
 		return res.status(500).json({ message: err.message });
 	}
 };
-export const getAllReservations = async (req, res) => {
+export const getAllReservations = async (_, res) => {
 	try {
 		const reservations = await BloodReservation.find().sort({ createdAt: -1 });
 		if (!reservations || reservations.length === 0) {
