@@ -230,51 +230,74 @@ export const updateDonorRegistrationStatus = async (req, res) => {
 		return res.status(500).json({ message: err.message });
 	}
 };
+
 export const updateBloodReservationStatus = async (req, res) => {
 	try {
+		const ALLOWED_CURRENT_STATUSES = ["Pending", "Cross matching", "Reserved"];
+		const ALLOWED_TARGET_STATUSES = [
+			"Cross matching",
+			"Reserved",
+			"Fulfilled",
+			"Rejected",
+		];
 		const { id } = req.params;
 		const { status } = req.body;
-		const existingReservation = await BloodReservation.findById(id);
-		if (!existingReservation) {
-			return res
-				.status(404)
-				.json({ message: "Blood reservation record not found." });
-		}
-		const existingReservationStatus = existingReservation.status;
-		const allowedStatuses = ["Pending", "Cross-matching", "Reserved"];
-		if (allowedStatuses.includes(existingReservationStatus)) {
-			const update = {
-				status: status,
-			};
-			const updatedReservation = await BloodReservation.findOneAndUpdate(
-				{ _id: id },
-				update,
-				{
-					new: true,
-				},
-			);
-			if (!updatedReservation) {
-				return res.status(400).json({ message: "Couldn't update" });
-			}
-			if (status === "Rejected") {
-				await BloodBank.findByIdAndUpdate(existingReservation.bloodBankId, {
-					$inc: {
-						[`inventory.${existingReservation.bloodGroupRequired}`]:
-							existingReservation.unitsNeeded,
-					},
-				});
-			}
-			return res.status(200).json({
-				success: true,
-				message: "Update successfully",
-				updatedReservation,
+
+		if (!ALLOWED_TARGET_STATUSES.includes(status)) {
+			return res.status(400).json({
+				success: false,
+				message: `Invalid target status: ${status}`,
 			});
 		}
-		return res.status(400).json({
-			message: `Cannot update status from ${existingReservationStatus} to ${status}.`,
+
+		const existingReservation = await BloodReservation.findById(id);
+		if (!existingReservation) {
+			return res.status(404).json({
+				success: false,
+				message: "Blood reservation record not found.",
+			});
+		}
+
+		const existingReservationStatus = existingReservation.status;
+
+		if (!ALLOWED_CURRENT_STATUSES.includes(existingReservationStatus)) {
+			return res.status(400).json({
+				success: false,
+				message: `Cannot update status from ${existingReservationStatus} to ${status}.`,
+			});
+		}
+
+		const updatedReservation = await BloodReservation.findOneAndUpdate(
+			{ _id: id },
+			{ status },
+			{ runValidators: true },
+		);
+
+		if (!updatedReservation) {
+			return res.status(400).json({
+				success: false,
+				message: "Couldn't update",
+			});
+		}
+
+		if (status === "Rejected" && existingReservationStatus !== "Rejected") {
+			await BloodBank.findByIdAndUpdate(existingReservation.bloodBankId, {
+				$inc: {
+					[`inventory.${existingReservation.bloodGroupRequired}`]:
+						existingReservation.unitsNeeded,
+				},
+			});
+		}
+
+		return res.status(200).json({
+			success: true,
+			message: "Update successfully",
+			updatedReservation,
 		});
-		// "Reserved", "Cross-matching","Fulfilled", "Rejected" will be handled by the officials
 	} catch (err) {
-		return res.status(500).json({ message: err.message });
+		return res.status(500).json({
+			success: false,
+			message: err.message,
+		});
 	}
 };

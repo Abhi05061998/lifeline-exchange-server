@@ -9,7 +9,7 @@ const startExpirationCron = () => {
 			const now = new Date();
 			// 1. Find all pending reservations whose deadline has passed
 			const expiredReservations = await BloodReservation.find({
-				status: { $in: ["Pending", "Reserved"] },
+				status: { $in: ["Pending", "Cross matching", "Reserved"] },
 				reservationDeadline: { $lte: now }, // $lte means "less than or equal to"
 			});
 			if (expiredReservations.length === 0) return;

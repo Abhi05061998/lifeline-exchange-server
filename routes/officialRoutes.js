@@ -33,12 +33,13 @@ router.delete("/deleteBloodBank/:id", deleteBloodBank);
 router.put("/update/:id", protect, isOfficialAdmin, updateOfficialById);
 // router.put("/update/:id", protect, isOfficialAdmin, updateBloodBankById);
 router.put("/updateBloodBank/:id", updateBloodBankById);
-router.put(
-	"/update/bloodReservation/:id",
-	protect,
-	isOfficial,
-	updateBloodReservationStatus,
-);
+// router.put(
+// 	"/update/bloodReservation/:id",
+// 	protect,
+// 	isOfficial,
+// 	updateBloodReservationStatus,
+// );
+router.put("/update/bloodReservation/:id", updateBloodReservationStatus);
 router.post("/refresh", refreshAccessTokenForOfficial);
 
 export default router;

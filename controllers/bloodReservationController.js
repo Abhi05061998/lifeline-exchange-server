@@ -68,7 +68,9 @@ export const createReservation = async (req, res) => {
 };
 export const getAllReservations = async (_, res) => {
 	try {
-		const reservations = await BloodReservation.find().sort({ createdAt: -1 });
+		const reservations = await BloodReservation.find()
+			.populate("bloodBankId", "name")
+			.sort({ createdAt: -1 });
 		if (!reservations || reservations.length === 0) {
 			return res
 				.status(404)
