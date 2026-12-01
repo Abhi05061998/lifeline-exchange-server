@@ -115,9 +115,7 @@ export const registerDonor = async (req, res) => {
 };
 export const getAllDonors = async (_, res) => {
 	try {
-		const donors = await Donor.find()
-			.populate("camp", "campName venue date")
-			.sort({ createdAt: -1 });
+		const donors = await Donor.find().sort({ createdAt: -1 });
 		if (!donors || donors.length === 0) {
 			return res.status(404).json({ message: "No donor is found" });
 		}
@@ -194,6 +192,63 @@ export const updateDonorById = async (req, res) => {
 		});
 	}
 };
+export const updateDonorStatus = async (req, res) => {
+	try {
+		const ALLOWED_CURRENT_STATUSES = ["Pending"];
+		const ALLOWED_TARGET_STATUSES = ["Approved", "Rejected"];
+		const { id } = req.params;
+		const { status } = req.body;
+
+		if (!ALLOWED_TARGET_STATUSES.includes(status)) {
+			return res.status(400).json({
+				success: false,
+				message: `Invalid target status: ${status}`,
+			});
+		}
+
+		const existingDonor = await Donor.findById(id);
+		if (!existingDonor) {
+			return res.status(404).json({
+				success: false,
+				message: "Donor record not found.",
+			});
+		}
+
+		const existingDonorStatus = existingDonor.status;
+
+		if (!ALLOWED_CURRENT_STATUSES.includes(existingDonorStatus)) {
+			return res.status(400).json({
+				success: false,
+				message: `Cannot update status from ${existingDonorStatus} to ${status}.`,
+			});
+		}
+
+		const updatedStatus = await Donor.findOneAndUpdate(
+			{ _id: id },
+			{ status },
+			{ returnDocument: "after", runValidators: true },
+		);
+
+		if (!updatedStatus) {
+			return res.status(400).json({
+				success: false,
+				message: "Couldn't update",
+			});
+		}
+
+		return res.status(200).json({
+			success: true,
+			message: "Update successfully",
+			updatedStatus,
+		});
+	} catch (err) {
+		return res.status(500).json({
+			success: false,
+			message: err.message,
+		});
+	}
+};
+
 export const loginDonor = async (req, res) => {
 	try {
 		const { identifier, password } = req.body;

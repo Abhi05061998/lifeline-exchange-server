@@ -26,7 +26,7 @@ const donorSchema = mongoose.Schema(
 		pinCode: { type: String, required: true },
 		status: {
 			type: String,
-			enum: ["Pending", "Approved", "Donated", "Rejected"],
+			enum: ["Pending", "Approved", "Rejected"],
 			default: "Pending", // Officials can change this from the admin dashboard
 		},
 		lastDonationDate: { type: Date, default: "" },
