@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Official from "../models/Officials.js";
 import DonorCampRegistration from "../models/DonorCampRegistration.js";
 import BloodReservation from "../models/BloodReservation.js";
@@ -13,96 +14,151 @@ import { comparePassword, hashPassword } from "../utils/passwordUtils.js";
 export const registerOfficial = async (req, res) => {
 	try {
 		const { fullName, email, phone, role, password } = req.body;
+
 		if (!fullName || !email || !phone || !role || !password) {
 			return res
 				.status(400)
-				.json({ message: "Please provide all credentials" });
+				.json({ success: false, message: "Please provide all credentials" });
 		}
+
+		const normalizedEmail = email.trim().toLowerCase();
+		const normalizedPhone = phone.trim();
+
 		const existingOfficial = await Official.findOne({
-			phone: phone,
-			email: email,
+			$or: [{ phone: normalizedPhone }, { email: normalizedEmail }],
 		});
+
 		if (existingOfficial) {
 			return res.status(400).json({
+				success: false,
 				message: "Official with this phone number or email already exists.",
 			});
 		}
+
 		const newOfficial = new Official({
-			fullName,
-			email,
-			phone,
+			fullName: fullName.trim(),
+			email: normalizedEmail,
+			phone: normalizedPhone,
 			role,
 			password: await hashPassword(password),
 		});
+
 		await newOfficial.save();
+
 		const loginToken = generateLoginToken(newOfficial._id);
 		const refreshToken = generateRefreshToken(newOfficial._id);
+
 		if (!loginToken || !refreshToken) {
-			return res.status(400).json({ message: "Token generation failed" });
+			return res
+				.status(400)
+				.json({ success: false, message: "Token generation failed" });
 		}
+
 		res.cookie("officialRefreshToken", refreshToken, {
 			httpOnly: true,
 			maxAge: 30 * 24 * 60 * 60 * 1000,
 			sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
 			secure: process.env.NODE_ENV === "production",
 		});
-		return res
-			.status(201)
-			.json({ message: "Official registered successfully.", loginToken });
+
+		const safeOfficial = newOfficial.toObject();
+		delete safeOfficial.password;
+
+		return res.status(201).json({
+			success: true,
+			message: "Official registered successfully.",
+			loginToken,
+			official: safeOfficial,
+		});
 	} catch (err) {
-		return res.status(400).json({ error: err.message });
+		return res.status(400).json({ success: false, message: err.message });
 	}
 };
+
 export const getAllOfficials = async (_, res) => {
 	try {
-		const officials = await Official.find().sort({ createdAt: -1 });
-		if (!officials || officials.length === 0) {
-			return res.status(404).json({ message: "No official is found" });
-		}
-		return res
-			.status(200)
-			.json({ success: true, count: officials.length, data: officials });
+		const officials = await Official.find()
+			.select("-password")
+			.sort({ createdAt: -1 });
+
+		return res.status(200).json({
+			success: true,
+			count: officials.length,
+			data: officials,
+		});
 	} catch (err) {
-		return res.status(400).json({ error: err.message });
+		return res.status(400).json({ success: false, message: err.message });
 	}
 };
+
 export const getOfficialById = async (req, res) => {
 	try {
-		const id = req.params.id;
-		const official = await Official.findById(id);
-		if (!official) {
-			return res.status(404).json({ message: "Official Not Found" });
+		const { id } = req.params;
+
+		if (!mongoose.Types.ObjectId.isValid(id)) {
+			return res
+				.status(400)
+				.json({ success: false, message: "Invalid official ID" });
 		}
+
+		const official = await Official.findById(id).select("-password");
+
+		if (!official) {
+			return res
+				.status(404)
+				.json({ success: false, message: "Official Not Found" });
+		}
+
 		return res.status(200).json({ success: true, official });
 	} catch (err) {
-		return res.status(500).json({ error: err.message });
+		return res.status(500).json({ success: false, message: err.message });
 	}
 };
+
 export const updateOfficialById = async (req, res) => {
 	try {
-		const id = req.params.id;
+		const { id } = req.params;
 		const { fullName, email, phone, role, password } = req.body;
+
+		if (!mongoose.Types.ObjectId.isValid(id)) {
+			return res
+				.status(400)
+				.json({ success: false, message: "Invalid official ID" });
+		}
+
 		const existingOfficial = await Official.findById(id);
 		if (!existingOfficial) {
-			return res.status(404).json({ message: "Official not found" });
+			return res
+				.status(404)
+				.json({ success: false, message: "Official not found" });
 		}
-		const update = {
-			fullName: fullName,
-			email: email,
-			phone: phone,
-			role: role,
-		};
+
+		const update = {};
+		if (fullName !== undefined) update.fullName = fullName.trim();
+		if (email !== undefined) update.email = email.trim().toLowerCase();
+		if (phone !== undefined) update.phone = phone.trim();
+		if (role !== undefined) update.role = role;
+		if (password) update.password = await hashPassword(password);
+
 		const updatedOfficial = await Official.findOneAndUpdate(
 			{ _id: id },
 			update,
-			{ new: true }, // Ensures you get the updated data back
-		);
+			{ returnDocument: "after", runValidators: true },
+		).select("-password");
+
 		if (!updatedOfficial) {
-			return res.status(400).json({ message: "Couldn't Update the official" });
+			return res
+				.status(400)
+				.json({ success: false, message: "Couldn't Update the official" });
 		}
-		return res.status(200).json({ message: "Official Updated Successfully" });
+
+		return res.status(200).json({
+			success: true,
+			message: "Official Updated Successfully",
+			official: updatedOfficial,
+		});
 	} catch (err) {
-		return res.status(400).json({ message: err.message });
+		return res.status(400).json({ success: false, message: err.message });
 	}
 };
 
