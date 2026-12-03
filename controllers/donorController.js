@@ -115,7 +115,9 @@ export const registerDonor = async (req, res) => {
 };
 export const getAllDonors = async (_, res) => {
 	try {
-		const donors = await Donor.find().sort({ createdAt: -1 });
+		const donors = await Donor.find()
+			.select("-password")
+			.sort({ createdAt: -1 });
 		if (!donors || donors.length === 0) {
 			return res.status(404).json({ message: "No donor is found" });
 		}
