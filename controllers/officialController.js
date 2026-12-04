@@ -11,6 +11,15 @@ import {
 } from "../utils/jwtUtils.js";
 import { comparePassword, hashPassword } from "../utils/passwordUtils.js";
 
+const sendTokenCookie = (res, refreshToken) => {
+	res.cookie("officialRefreshToken", refreshToken, {
+		httpOnly: true,
+		maxAge: 30 * 24 * 60 * 60 * 1000, // 30 Days
+		sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
+		secure: process.env.NODE_ENV === "production",
+	});
+};
+
 export const registerOfficial = async (req, res) => {
 	try {
 		const { fullName, email, phone, role, password } = req.body;
@@ -87,7 +96,7 @@ export const getAllOfficials = async (_, res) => {
 			data: officials,
 		});
 	} catch (err) {
-		return res.status(400).json({ success: false, message: err.message });
+		return res.status(500).json({ success: false, message: err.message });
 	}
 };
 
@@ -134,16 +143,16 @@ export const updateOfficialById = async (req, res) => {
 		}
 
 		const update = {};
-		if (fullName !== undefined) update.fullName = fullName.trim();
-		if (email !== undefined) update.email = email.trim().toLowerCase();
-		if (phone !== undefined) update.phone = phone.trim();
+		if (fullName !== undefined) update.fullName = String(fullName).trim();
+		if (email !== undefined) update.email = String(email).trim().toLowerCase();
+		if (phone !== undefined) update.phone = String(phone).trim();
 		if (role !== undefined) update.role = role;
 		if (password) update.password = await hashPassword(password);
 
 		const updatedOfficial = await Official.findOneAndUpdate(
 			{ _id: id },
 			update,
-			{ returnDocument: "after", runValidators: true },
+			{ runValidators: true },
 		).select("-password");
 
 		if (!updatedOfficial) {
@@ -158,6 +167,12 @@ export const updateOfficialById = async (req, res) => {
 			official: updatedOfficial,
 		});
 	} catch (err) {
+		if (err?.code === 11000) {
+			return res.status(409).json({
+				success: false,
+				message: "An official with that email or phone already exists",
+			});
+		}
 		return res.status(400).json({ success: false, message: err.message });
 	}
 };
@@ -170,73 +185,58 @@ export const loginOfficial = async (req, res) => {
 				.status(400)
 				.json({ message: "Please provide email/phone and password" });
 		}
+
+		const cleanIdentifier = String(identifier).trim();
+
 		const user = await Official.findOne({
-			$or: [{ email: identifier }, { phone: identifier }],
+			$or: [
+				{ email: cleanIdentifier.toLowerCase() },
+				{ phone: cleanIdentifier },
+			],
 		});
+
 		if (!user) {
-			return res.status(400).json({ message: "Invalid Credentials" });
+			return res.status(401).json({ message: "Invalid Credentials" });
 		}
+
 		const isPasswordCorrect = await comparePassword(password, user.password);
 		if (!isPasswordCorrect) {
-			return res.status(400).json({ message: "Invalid Password" });
+			return res.status(401).json({ message: "Invalid Password" });
 		}
-		const loginToken = generateLoginToken(user._id);
+
 		const refreshToken = generateRefreshToken(user._id);
-		if (!loginToken || !refreshToken) {
-			return res.status(400).json({ message: "Token generation failed" });
+		if (!refreshToken) {
+			return res.status(500).json({ message: "Token generation failed" });
 		}
-		res.cookie("officialRefreshToken", refreshToken, {
-			httpOnly: true,
-			maxAge: 30 * 24 * 60 * 60 * 1000,
-			sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
-			secure: process.env.NODE_ENV === "production",
-		});
+
+		sendTokenCookie(res, refreshToken);
+
 		return res.status(200).json({
 			message: "Login Successful",
-			loginToken,
 			user: {
 				id: user._id,
 				fullName: user.fullName,
 				email: user.email,
 				phone: user.phone,
+				role: user.role,
 			},
 		});
 	} catch (err) {
-		res.status(400).json({ message: err.message });
+		return res.status(500).json({ message: err.message });
 	}
 };
-export const refreshAccessTokenForOfficial = async (req, res) => {
-	try {
-		const { officialRefreshToken } = req.cookies;
-		if (!officialRefreshToken) {
-			return res
-				.status(401)
-				.json({ message: "No refresh token, please login again" });
-		}
-		const decoded = verifyToken(officialRefreshToken);
-		if (!decoded) {
-			return res
-				.status(403)
-				.json({ message: "Invalid or expired refresh token" });
-		}
-		const newLoginToken = generateLoginToken(decoded.id);
-		return res.status(200).json({ loginToken: newLoginToken });
-	} catch (err) {
-		return res
-			.status(403)
-			.json({ message: "Token Refresh Failed", error: err.message });
-	}
-};
+
 export const logoutOfficial = async (_, res) => {
 	try {
 		res.clearCookie("officialRefreshToken", {
 			httpOnly: true,
 			sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
 			secure: process.env.NODE_ENV === "production",
+			path: "/",
 		});
 		return res.status(200).json({ message: "Logged out successfully" });
 	} catch (err) {
-		return res.status(400).json({ message: err.message });
+		return res.status(500).json({ message: err.message });
 	}
 };
 export const updateDonorRegistrationStatus = async (req, res) => {

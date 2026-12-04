@@ -53,48 +53,66 @@ export const updateDonorProfile = async (req, res, next) => {
 // 1. Fetch Dashboard Data
 export const getOfficialDashboard = async (req, res, next) => {
 	try {
-		// req.user comes from your 'protect' middleware
-		const official = await Official.findById(req.user.id);
+		const officialId = req.user;
+		const official = await Official.findById(officialId).select("-password");
 
-		// Fetch pending reservations for the operational queue
-		const pendingReservations = await Reservation.find({
-			status: { $in: ["pending", "Cross-matching"] },
-		});
-
-		// If the official is an admin, you can also fetch system-wide data
-		let adminData = null;
-		if (official.isAdmin) {
-			// Fetch all other officials or facility settings here if needed (without sensitive info like passwords)
-			adminData = await Official.find().select("-password");
+		if (!official) {
+			return res
+				.status(404)
+				.json({ success: false, message: "Official not found" });
 		}
 
-		res.status(200).json({
+		let adminData = null;
+		if (official.role?.toLowerCase() === "admin") {
+			adminData = await Official.find()
+				.select("-password")
+				.sort({ createdAt: -1 });
+		}
+
+		return res.status(200).json({
 			success: true,
 			official,
-			pendingReservations,
-			adminData, // Will be null if they are a standard official
+			adminData,
 		});
 	} catch (err) {
-		next(err); // Passes errors to your global error handler
+		return next(err);
 	}
 };
 
-// 2. Single Update Profile (Handles Self-Update & Admin Update)
 export const updateOfficialProfile = async (req, res, next) => {
 	try {
-		const loggedInUserId = req.user.id; // The user making the request
-		// Perform the update
+		const loggedInUserId = req.user;
+		const { fullName, email, phone, password } = req.body;
+
+		const update = {};
+		if (fullName !== undefined) update.fullName = String(fullName).trim();
+		if (email !== undefined) update.email = String(email).trim().toLowerCase();
+		if (phone !== undefined) update.phone = String(phone).trim();
+		if (password) update.password = await hashPassword(password);
+
 		const updatedProfile = await Official.findByIdAndUpdate(
 			loggedInUserId,
-			req.body,
-			{ new: true, runValidators: true },
+			update,
+			{ runValidators: true },
 		).select("-password");
 
-		res.status(200).json({
+		if (!updatedProfile) {
+			return res
+				.status(404)
+				.json({ success: false, message: "Official not found" });
+		}
+
+		return res.status(200).json({
 			success: true,
 			data: updatedProfile,
 		});
 	} catch (err) {
-		next(err);
+		if (err?.code === 11000) {
+			return res.status(409).json({
+				success: false,
+				message: "Email or phone number is already in use",
+			});
+		}
+		return next(err);
 	}
 };

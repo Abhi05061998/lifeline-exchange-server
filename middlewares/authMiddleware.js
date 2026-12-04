@@ -1,9 +1,9 @@
 import { verifyToken } from "../utils/jwtUtils.js";
 import Officials from "../models/Officials.js";
 
+// Existing donor middleware — completely untouched
 export const protect = async (req, res, next) => {
 	try {
-		// Read the 30-day session cookie directly from the request
 		const token = req.cookies.donorRefreshToken;
 
 		if (!token) {
@@ -13,12 +13,33 @@ export const protect = async (req, res, next) => {
 		}
 
 		const decoded = verifyToken(token);
-		req.user = { _id: decoded.id }; // Attach user ID to the request
+		req.user = { _id: decoded.id };
 		next();
 	} catch (err) {
 		return res
 			.status(401)
 			.json({ message: "Session expired, please login again" });
+	}
+};
+
+// Dedicated middleware for official routes
+export const protectOfficial = async (req, res, next) => {
+	try {
+		const token = req.cookies.officialRefreshToken; // match your exact official cookie name
+
+		if (!token) {
+			return res
+				.status(401)
+				.json({ message: "Not authorized, no official session found" });
+		}
+
+		const decoded = verifyToken(token);
+		req.user = { _id: decoded.id };
+		next();
+	} catch (err) {
+		return res
+			.status(401)
+			.json({ message: "Official session expired, please login again" });
 	}
 };
 
