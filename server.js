@@ -13,6 +13,7 @@ import dashboardRoutes from "./routes/dashboardRoutes.js";
 import bloodReservationRoutes from "./routes/bloodReservationRoutes.js";
 import bloodBankRoutes from "./routes/bloodBankRoutes.js";
 import prescriptionRoutes from "./routes/prescriptionRoutes.js";
+import aiRoutes from "./routes/aiRoutes.js";
 dotenv.config();
 
 connectDB().then(() => startExpirationCron());
@@ -38,6 +39,7 @@ app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/bloodReservations", bloodReservationRoutes);
 app.use("/api/bloodBanks", bloodBankRoutes);
 app.use("/api/upload", prescriptionRoutes);
+app.use("/api/ai", aiRoutes);
 
 app.listen(process.env.PORT, () => {
 	console.log(`Server is running on port ${process.env.PORT}`);
