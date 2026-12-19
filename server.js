@@ -20,15 +20,29 @@ connectDB().then(() => startExpirationCron());
 
 const app = express();
 
+const allowedOrigins = ["http://localhost:5173", process.env.CLIENT_URL]
+	.filter(Boolean)
+	.map((origin) => origin.replace(/\/$/, ""));
+
 app.use(
 	cors({
-		origin: "http://localhost:5173",
+		origin: (origin, callback) => {
+			if (!origin) return callback(null, true);
+			const normalized = origin.replace(/\/$/, "");
+			if (allowedOrigins.includes(normalized)) {
+				return callback(null, true);
+			}
+			return callback(new Error(`CORS blocked for origin: ${origin}`));
+		},
 		credentials: true,
 	}),
 );
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+app.get("/api/health", (_, res) => {
+	res.status(200).json({ status: "ok" });
+});
 
 app.use("/api/donors", donorRoutes);
 app.use("/api/officials", officialRoutes);

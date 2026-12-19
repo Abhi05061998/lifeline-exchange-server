@@ -4,18 +4,14 @@ import DonorCampRegistration from "../models/DonorCampRegistration.js";
 import BloodReservation from "../models/BloodReservation.js";
 import BloodBank from "../models/BloodBank.js";
 import { dateToObjectFunction } from "../utils/dateUtils.js";
-import {
-	generateLoginToken,
-	generateRefreshToken,
-	verifyToken,
-} from "../utils/jwtUtils.js";
+import { generateLoginToken, generateRefreshToken } from "../utils/jwtUtils.js";
 import { comparePassword, hashPassword } from "../utils/passwordUtils.js";
 
 const sendTokenCookie = (res, refreshToken) => {
 	res.cookie("officialRefreshToken", refreshToken, {
 		httpOnly: true,
 		maxAge: 30 * 24 * 60 * 60 * 1000, // 30 Days
-		sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
+		sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
 		secure: process.env.NODE_ENV === "production",
 	});
 };
@@ -230,7 +226,7 @@ export const logoutOfficial = async (_, res) => {
 	try {
 		res.clearCookie("officialRefreshToken", {
 			httpOnly: true,
-			sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
+			sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
 			secure: process.env.NODE_ENV === "production",
 			path: "/",
 		});

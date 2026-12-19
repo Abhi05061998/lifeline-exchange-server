@@ -20,7 +20,7 @@ const sendTokenCookie = (res, refreshToken) => {
 	res.cookie("donorRefreshToken", refreshToken, {
 		httpOnly: true,
 		maxAge: 30 * 24 * 60 * 60 * 1000, // 30 Days
-		sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
+		sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
 		secure: process.env.NODE_ENV === "production",
 	});
 };
@@ -299,7 +299,7 @@ export const logoutDonor = async (_, res) => {
 	try {
 		res.clearCookie("donorRefreshToken", {
 			httpOnly: true,
-			sameSite: process.env.NODE_ENV === "production" ? "strict" : "lax",
+			sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
 			secure: process.env.NODE_ENV === "production",
 		});
 		return res.status(200).json({ message: "Logged out successfully" });
