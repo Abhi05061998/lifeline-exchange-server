@@ -57,7 +57,17 @@ VITE_API_URL=https://lifeline-exchange-server.onrender.com/api
 * **Auth & Cross-Domain Security:** RESTful APIs with HTTP-only JWT cookie authentication and explicit CORS configuration for split Vercel (`lifeline-exchange-ui`) and Render (`lifeline-exchange-server`) deployments.
 
 ---
+## Test Accounts (For Reviewers & Engineers)
 
+| Role | Email | Password | Notes |
+| :--- | :--- | :--- | :--- |
+| **Admin / Official** | `1327257956` | `1234567890` | Full access to manage inventory, reservations, and staff permissions |
+| **Doctor / Volunteer** | `1365643107` | `1234567890` | Limited role view — unauthorized permissions are hidden or disabled |
+| **Donor** | `9749186350` | `1234567890` | Matching reservation requests feed & 90-day donation lock |
+
+*Note: Also anyone can register as a donor and also test the website. Keep these as dedicated test accounts without real personal data, phone numbers, or reused passwords.*
+
+---
 ## Tech Stack
 
 * **Frontend (`lifeline-exchange-ui`):** React.js, JavaScript (ES6+), Vite, Tailwind CSS, TanStack Query, Axios
