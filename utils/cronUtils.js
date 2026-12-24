@@ -14,13 +14,18 @@ const startExpirationCron = () => {
 			});
 			if (expiredReservations.length === 0) return;
 			for (let reservation of expiredReservations) {
-				// 2. Update reservation status to Deadline Expired
-				reservation.status = "Deadline Expired";
-				await reservation.save();
-				// 3. Refund the units back to the Blood Bank using bracket notation
-				const { bloodBankId, bloodGroupRequired, unitsNeeded } = reservation;
+				const claimed = await BloodReservation.findOneAndUpdate(
+					{
+						_id: reservation._id,
+						status: { $in: ["Pending", "Cross matching", "Reserved"] },
+					},
+					{ $set: { status: "Deadline Expired" } },
+				);
+				if (!claimed) continue;
+
+				const { bloodBankId, bloodGroupRequired, unitsNeeded } = claimed;
 				await BloodBank.findByIdAndUpdate(bloodBankId, {
-					$inc: { [`inventory.${bloodGroupRequired}`]: unitsNeeded }, // $inc is used to increment the value of a field in MongoDB. Here, it increments the inventory of the specific blood group by the number of units needed.
+					$inc: { [`inventory.${bloodGroupRequired}`]: unitsNeeded },
 				});
 			}
 		} catch (err) {

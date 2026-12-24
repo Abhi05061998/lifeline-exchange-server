@@ -39,6 +39,21 @@ export const createReservation = async (req, res) => {
 		if (!bloodBank) {
 			return res.status(404).json({ message: "Blood Bank not found." });
 		}
+		// Atomic check + subtract in MongoDB (prevents minus stock)
+		const updatedBloodBank = await BloodBank.findOneAndUpdate(
+			{
+				_id: bloodBankId,
+				[`inventory.${bloodGroupRequired}`]: { $gte: unitsNeeded },
+			},
+			{
+				$inc: { [`inventory.${bloodGroupRequired}`]: -unitsNeeded },
+			},
+		);
+		if (!updatedBloodBank) {
+			return res
+				.status(400)
+				.json({ message: "Not enough units available in the blood bank." });
+		}
 		const reservation = new BloodReservation({
 			patientName,
 			hospitalName,
@@ -50,14 +65,6 @@ export const createReservation = async (req, res) => {
 			contactEmail,
 			reservationDeadline: new Date(Date.now() + 24 * 60 * 60 * 1000), // Set deadline to 24 hours from now
 		});
-		const bloodBankInventory = bloodBank.inventory[bloodGroupRequired];
-		if (bloodBankInventory < unitsNeeded) {
-			return res
-				.status(400)
-				.json({ message: "Not enough units available in the blood bank." });
-		}
-		bloodBank.inventory[bloodGroupRequired] -= unitsNeeded;
-		await bloodBank.save();
 		await reservation.save();
 		return res
 			.status(201)
